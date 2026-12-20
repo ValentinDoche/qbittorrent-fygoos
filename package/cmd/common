@@ -202,10 +202,11 @@ start_qbittorrent() {
 
 start_gateway() {
   pid_of gateway >/dev/null && return 0
-  # src/main.go: the gateway-fygoos proxy with the prefix stripped, the theme
-  # script and fygoos.js (qBittorrent in a FygoOS window).
+  # Prefix stripped (qBittorrent has no base URL), FygoOS theme, fygoos.js
+  # (Web UI in a FygoOS window). -log-headers: what FygoOS sends on the socket.
   nohup "${TRIM_APPDEST}/bin/gateway-$(arch)" -socket "${TRIM_APPDEST}/app.sock" \
     -prefix "$PREFIX" -target "127.0.0.1:${QBT_PORT}" -settings "${SETTINGS}" \
+    -strip-prefix -theme -inject "${TRIM_APPDEST}/scripts/fygoos.js" -log-headers 30 \
     -unavailable "qBittorrent is starting, try again in a few seconds." \
     >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"

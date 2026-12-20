@@ -3,7 +3,7 @@
 #   1. download the static qbittorrent-nox builds (userdocs/qbittorrent-nox-static)
 #      matching package/manifest's version, checked against the SHA-256 that
 #      GitHub publishes for each asset, and qBittorrent's license notice,
-#   2. compile the gateway (src/, built on gateway-fygoos pinned in src/go.mod),
+#   2. compile the shared gateway (gateway-fygoos, pinned in src/go.mod),
 #   3. pack with fnpack, then fix file modes (fnpack on Windows packs scripts
 #      as 0666).
 #   FNPACK=/path/to/fnpack ./build.sh   ->  dist/qbittorrent-nox.fpk
@@ -47,7 +47,8 @@ PY
   cp "$CACHE/$file" "package/app/bin/qbittorrent-$arch"
 
   (cd src && CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
-    go build -trimpath -ldflags="-s -w" -o "../package/app/bin/gateway-$arch" .)
+    go build -trimpath -ldflags="-s -w" -o "../package/app/bin/gateway-$arch" \
+    github.com/ValentinDoche/gateway-fygoos/cmd/gateway)
 done
 
 [ -f "$CACHE/COPYING" ] || curl -fsSL "$COPYING_URL" -o "$CACHE/COPYING"

@@ -24,13 +24,13 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 - License: qBittorrent's `COPYING` from `raw.githubusercontent.com/qbittorrent/qBittorrent/release-<version>/COPYING`, pinned by `COPYING_SHA256` in `build.sh`, copied to `app/licenses/qBittorrent-COPYING`.
 - qbittorrent-nox has no updater. `check-upstream.yml` watches userdocs' latest release tag.
 
-## Gateway: own main
+## Gateway
 
-`src/main.go` uses the gateway-fygoos library (pinned in `src/go.mod`: `go get github.com/ValentinDoche/gateway-fygoos@vX.Y.Z`) instead of the command, because the command would break the Web UI:
+The gateway-fygoos command, pinned as a Go tool in `src/go.mod` (`go get -tool github.com/ValentinDoche/gateway-fygoos/cmd/gateway@vX.Y.Z`), started by `start_gateway` with:
 
-- Prefix stripped (qBittorrent has no base URL; its Web UI uses relative URLs only), theme script (the Web UI's auto color scheme uses `matchMedia`), `fygoos.js` (embedded).
+- `-strip-prefix` (qBittorrent has no base URL; its Web UI uses relative URLs only), `-theme` (the Web UI's auto color scheme uses `matchMedia`), `-inject app/scripts/fygoos.js`, `-log-headers 30` (logs what FygoOS sends on the socket, for the Host/CSRF check).
 - `fygoos.js`: the Web UI reads `window.parent` as its own main window (`color-scheme.js`, MochaUI). In a FygoOS window the parent is FygoOS and the Web UI fails to start. The script sets `window.parent = window` in the main window only (dialog frames under the prefix keep theirs).
-- `views/*.html` go through a second proxy without scripts: they are fragments, and the gateway would insert its `<script>` tags at the `<head>` found inside a JavaScript string in `rss.html`, breaking it. (Gateway limitation, reported; fix it there, not here.)
+- `views/*.html` are fragments (`rss.html` has a `<head>` inside a JavaScript string): since gateway v1.1.2 scripts go only into a real document head, so fragments are untouched.
 - No gateway CSP: the Web UI loads fragments with inline scripts and inline event handlers, which hashes can't allow. qBittorrent's own CSP (`script-src 'self' 'unsafe-inline'`, `object-src 'none'`) applies.
 
 ## Access and qBittorrent.conf

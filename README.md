@@ -81,7 +81,8 @@ At each start, the package sets in `qBittorrent.conf`: Web UI on `127.0.0.1:4808
 
 | Path | Content |
 |---|---|
-| `src/main.go` | The gateway: gateway-fygoos proxy, theme script and `fygoos.js`, which makes the Web UI's main window its own `window.parent` in a FygoOS window (the Web UI expects to be the top window). |
+| `src/go.mod` | Pins the [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) version that `build.sh` compiles. |
+| `package/app/scripts/fygoos.js` | Injected by the gateway: makes the Web UI's main window its own `window.parent` in a FygoOS window (the Web UI expects to be the top window). |
 | `package/manifest` | App metadata. |
 | `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks qBittorrent and the gateway; `common` prepares `qBittorrent.conf`; the callbacks save the settings and the password hash. |
 | `package/wizard/` | Install, settings and uninstall forms. |
