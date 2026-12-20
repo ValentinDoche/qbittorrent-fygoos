@@ -1,0 +1,67 @@
+# qbittorrent-fygoos
+
+qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/qbittorrent-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+
+## Conventions
+
+- English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
+- LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
+- Ask the user before any download (file, source, size). Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/qbittorrent-nox.fpk` only if everything passes (see `../CLAUDE.md`).
+- Never change the gateway-fygoos sources from here; report what the gateway lacks.
+- `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,licenses}/` (built or downloaded).
+
+## Manifest
+
+- `appname=qbittorrent-nox`, not `qbittorrent`: the official FygoOS package is `qBittorrent`, and two packages with the same appname share `/var/apps/<appname>/var`. Gateway prefix `/app/qbittorrent-nox`.
+- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-1`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
+- `maintainer=qBittorrent`, `maintainer_url=https://www.qbittorrent.org`, `distributor=ValentinD`.
+- `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries), `disable_authorization_path=false` (save paths in user folders).
+- `desc`: one sentence plus the reverse proxy note (keep the `Host` header: qBittorrent's CSRF check compares it with `Origin`).
+
+## Upstream binary
+
+- qBittorrent publishes no Linux headless binary. `build.sh` downloads `aarch64-qbittorrent-nox` and `x86_64-qbittorrent-nox` from the `userdocs/qbittorrent-nox-static` release, checks them against the GitHub API asset `digest`, caches them in `.cache/<version>`, installs them as `package/app/bin/qbittorrent-{arm64,amd64}`.
+- License: qBittorrent's `COPYING` from `raw.githubusercontent.com/qbittorrent/qBittorrent/release-<version>/COPYING`, pinned by `COPYING_SHA256` in `build.sh`, copied to `app/licenses/qBittorrent-COPYING`.
+- qbittorrent-nox has no updater. `check-upstream.yml` watches userdocs' latest release tag.
+
+## Gateway: own main
+
+`src/main.go` uses the gateway-fygoos library (pinned in `src/go.mod`: `go get github.com/ValentinDoche/gateway-fygoos@vX.Y.Z`) instead of the command, because the command would break the Web UI:
+
+- Prefix stripped (qBittorrent has no base URL; its Web UI uses relative URLs only), theme script (the Web UI's auto color scheme uses `matchMedia`), `fygoos.js` (embedded).
+- `fygoos.js`: the Web UI reads `window.parent` as its own main window (`color-scheme.js`, MochaUI). In a FygoOS window the parent is FygoOS and the Web UI fails to start. The script sets `window.parent = window` in the main window only (dialog frames under the prefix keep theirs).
+- `views/*.html` go through a second proxy without scripts: they are fragments, and the gateway would insert its `<script>` tags at the `<head>` found inside a JavaScript string in `rss.html`, breaking it. (Gateway limitation, reported; fix it there, not here.)
+- No gateway CSP: the Web UI loads fragments with inline scripts and inline event handlers, which hashes can't allow. qBittorrent's own CSP (`script-src 'self' 'unsafe-inline'`, `object-src 'none'`) applies.
+
+## Access and qBittorrent.conf
+
+- qBittorrent runs `--profile=<share> --webui-port=48080 --confirm-legal-notice`. Config: `<share>/qBittorrent/config/qBittorrent.conf` (`[WebUI]`, `[BitTorrent]` sections in 5.x).
+- `prepare_conf` (`cmd/common`, before each start, qBittorrent stopped since it rewrites the file on exit): `WebUI\Address=127.0.0.1`, `Port=48080`, `HostHeaderValidation=false` (it rejects a Host whose port is not 48080: window, chosen port), `ReverseProxySupportEnabled=true`, `TrustedReverseProxiesList=127.0.0.1`, `LocalHostAuth` from `window_noauth`. First start: `Session\DefaultSavePath=<share>/Downloads`, `Username=admin`. CSRF and clickjacking protections stay on (window is same-origin).
+- After start, refuses a Web UI listening anywhere but 127.0.0.1.
+- Password: the install form's `wizard_password` is hashed by `install_callback` (PBKDF2-SHA512, 100 000 iterations, python3 or `openssl kdf`) into `$TRIM_PKGVAR/webui_password` (0600), applied as `WebUI\Password_PBKDF2` at start, then deleted. No password field in Settings: recover through the login-free window.
+- `$TRIM_PKGVAR/settings` adds `window_noauth=true|false`. `config_callback` restarts qBittorrent when it changes.
+- Login-free window: the gateway sends no `X-Forwarded-For` on the socket unless FygoOS does, so the window is a localhost client. TCP: the gateway sets `X-Forwarded-For` to the peer, so LAN clients need the login and a forged header is dropped; local clients (other apps, a reverse proxy on the NAS pointing to 127.0.0.1) skip it.
+- Desktop entry: gateway iframe or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/"`.
+
+## Forms
+
+- `wizard/install`: tips, password (6-128), switch `wizard_window_noauth` (default on), switch `wizard_port_access`, `wizard_port` (default 8080).
+- `wizard/config`: port, External access, "Desktop icon opens", login-free window switch.
+- `wizard/uninstall`: keep / delete the profile (`<share>/qBittorrent` and `TRIM_PKGVAR`). Downloads are always kept.
+
+## Build and tests
+
+```bash
+FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
+MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos -- bash tests/integration.sh
+```
+
+- `tests/integration.sh` adds: Downloads in the share, Web UI only on localhost, password hash applied, window API without login (200), LAN API 403 even with `X-Forwarded-For: 127.0.0.1`, login 204 / wrong password 401 / cross-site 401, window 403 once the option is off.
+- Headless browser check (Chrome on Windows, page on the same origin framing the app): Web UI loads in a frame, dark class follows the parent `theme-mode`, no console errors.
+
+## To verify on nas01
+
+- FygoOS's gateway sends no `X-Forwarded-For` with the browser address on the socket (else the login-free window does not apply).
+- Host header FygoOS passes on the socket vs the browser `Origin` (CSRF): login and actions work in the window.
+- `config_callback` restart of qBittorrent (user it runs as).
+- Shared folder name `qBittorrent` vs the official package's share if it was installed.
