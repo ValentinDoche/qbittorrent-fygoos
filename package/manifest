@@ -1,7 +1,7 @@
 appname=qbittorrent-nox
 version=5.3.1-1
 display_name=qBittorrent
-desc=<p>Free and open-source BitTorrent client, with its Web UI.</p><h4>Reverse proxy</h4><ul><li>Turn on External access in the app settings.</li><li>Keep the Host header, or logins are refused: <code>proxy_set_header Host $host</code></li></ul><p><a href="https://github.com/ValentinDoche/qbittorrent-fygoos">Package repository</a></p>
+desc=<p>Free and open-source BitTorrent client, with its Web UI.</p><h4>Reverse proxy</h4><ul><li>Turn on External access in the app settings.</li><li>Keep the Host header, or logins are refused: <code>proxy_set_header Host $host</code></li></ul><p><br><a href="https://github.com/ValentinDoche/qbittorrent-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
 maintainer=qBittorrent
