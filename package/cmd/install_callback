@@ -1,0 +1,5 @@
+#!/bin/bash
+. "$(dirname "$0")/common"
+write_settings
+save_password
+exit 0

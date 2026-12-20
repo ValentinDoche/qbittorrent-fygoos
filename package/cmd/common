@@ -1,0 +1,295 @@
+#!/bin/bash
+# qBittorrent's Web UI listens on localhost only; the gateway proxy serves the
+# FygoOS window (Unix socket) and the port chosen in the settings.
+QBT_PORT=48080
+PREFIX=/app/qbittorrent-nox
+SETTINGS="${TRIM_PKGVAR}/settings"
+# Password hash from the install form, applied to qBittorrent.conf at start.
+PENDING_PASSWORD="${TRIM_PKGVAR}/webui_password"
+
+# Show a message to the user and abort.
+fail() { echo "$1" > "$TRIM_TEMP_LOGFILE"; exit 1; }
+
+arch() {
+  case "$(uname -m)" in
+    aarch64|arm64) echo arm64 ;;
+    x86_64|amd64)  echo amd64 ;;
+  esac
+}
+
+# Print the PID of a component (qbittorrent or gateway) if it is running and
+# really is our binary.
+pid_of() {
+  local pid
+  pid="$(head -n 1 "${TRIM_PKGVAR}/$1.pid" 2>/dev/null | tr -d '[:space:]')"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  case "$(readlink -f "/proc/${pid}/exe" 2>/dev/null)" in
+    "${TRIM_APPDEST}/bin/$1-"*) echo "$pid" ;;
+    *) return 1 ;;
+  esac
+}
+
+# qBittorrent's profile (config, torrents, logs) and the default Downloads
+# folder live in the "qBittorrent" shared folder, visible in Files. Falls back
+# to TRIM_PKGVAR if the share is missing.
+data_dir() {
+  local d shares=()
+  IFS=: read -ra shares <<< "${TRIM_DATA_SHARE_PATHS:-}"
+  for d in "${shares[@]}" \
+    "/var/apps/${TRIM_APPNAME:-qbittorrent-nox}/shares/qBittorrent" \
+    "/var/apps/${TRIM_APPNAME:-qbittorrent-nox}/share/qBittorrent"; do
+    case "$d" in */qBittorrent) [ -d "$d" ] && { echo "$d"; return; } ;; esac
+  done
+  echo "${TRIM_PKGVAR}"
+}
+
+conf_file() { echo "$(data_dir)/qBittorrent/config/qBittorrent.conf"; }
+
+# Write stdin to a file through a temporary file in the same folder, then
+# rename it, so a symlink planted in its place is replaced, never followed.
+# Refuses a symlink; writes in place if the folder is not writable.
+safe_write() {
+  local dest="$1" tmp
+  [ -L "$dest" ] && return 1
+  tmp="$(mktemp "${dest}.XXXXXX" 2>/dev/null)" || { cat > "$dest"; return; }
+  if cat > "$tmp" && chmod "${SAFE_MODE:-644}" "$tmp" && mv -f "$tmp" "$dest"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
+# Logs are appended to: drop a symlink planted in their place.
+drop_symlinks() {
+  local f
+  for f in "$@"; do [ -L "$f" ] && rm -f "$f"; done
+  return 0
+}
+
+setting() { sed -n "s/^$1=//p" "${SETTINGS}" 2>/dev/null; }
+
+port_in_use() {
+  ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
+}
+
+# Set key=value in a [section] of qBittorrent.conf (INI, keys such as
+# Session\DefaultSavePath). Only while qBittorrent is stopped: it rewrites the
+# file on exit.
+conf_set() {
+  local file="$1"
+  SECT="[$2]" KEY="$3" VAL="$4" awk '
+    BEGIN { s = ENVIRON["SECT"]; k = ENVIRON["KEY"] "="; line = k ENVIRON["VAL"] }
+    /^\[/ {
+      if (cur == s && !done) { print line; done = 1 }
+      cur = $0
+    }
+    cur == s && index($0, k) == 1 { if (!done) print line; done = 1; next }
+    { print }
+    END {
+      if (!done) { if (cur != s) { if (NR) print ""; print s } print line }
+    }
+  ' "$file" 2>/dev/null | SAFE_MODE=600 safe_write "$file"
+}
+
+conf_get() {
+  SECT="[$2]" KEY="$3" awk '
+    BEGIN { s = ENVIRON["SECT"]; k = ENVIRON["KEY"] "=" }
+    /^\[/ { cur = $0; next }
+    cur == s && index($0, k) == 1 { print substr($0, length(k) + 1); exit }
+  ' "$1" 2>/dev/null
+}
+
+# PBKDF2-SHA512, 100 000 iterations, 16-byte salt: qBittorrent's
+# WebUI\Password_PBKDF2 format, "salt:key" in base64.
+pbkdf2() {
+  local pw="$1" salt key
+  salt="$(head -c 16 /dev/urandom | od -An -tx1 -v | tr -d ' \n')"
+  [ "${#salt}" -eq 32 ] || return 1
+  # python3 reads the password on stdin; openssl takes it as an argument.
+  if command -v python3 >/dev/null 2>&1; then
+    key="$(printf '%s' "$pw" | python3 -I -c 'import base64, hashlib, sys
+print(base64.b64encode(hashlib.pbkdf2_hmac("sha512", sys.stdin.buffer.read(), bytes.fromhex(sys.argv[1]), 100000)).decode())' "$salt")"
+  elif openssl kdf -keylen 8 -kdfopt digest:SHA256 -kdfopt hexpass:00 \
+      -kdfopt hexsalt:00 -kdfopt iter:1 PBKDF2 >/dev/null 2>&1; then
+    key="$(openssl kdf -keylen 64 -kdfopt digest:SHA512 \
+      -kdfopt hexpass:"$(printf '%s' "$pw" | od -An -tx1 -v | tr -d ' \n')" \
+      -kdfopt hexsalt:"$salt" -kdfopt iter:100000 -binary PBKDF2 | base64 -w 0)"
+  else
+    return 1
+  fi
+  case "$key" in ''|*[!A-Za-z0-9+/=]*) return 1 ;; esac
+  printf '%s:%s' "$(printf '%b' "$(printf '%s' "$salt" | sed 's/../\\x&/g')" | base64 -w 0)" "$key"
+}
+
+# Run a command as the package user (callbacks may run as root).
+as_package() {
+  if [ "$(id -u)" = 0 ] && [ -n "${TRIM_USERNAME:-}" ] && [ "${TRIM_USERNAME}" != root ]; then
+    runuser -u "$TRIM_USERNAME" -- "$@"
+  else
+    "$@"
+  fi
+}
+
+# Prepare qBittorrent.conf before each start. First start: Downloads folder in
+# the share, user admin. Every start: Web UI on localhost behind the gateway,
+# client address from the gateway, login-free window if enabled. Host header
+# validation is off: it rejects any Host whose port is not the internal one
+# (FygoOS window, chosen port).
+prepare_conf() {
+  local data conf
+  data="$(data_dir)"
+  conf="$(conf_file)"
+  [ -L "$data/qBittorrent" ] && fail "Cannot use $data/qBittorrent: it is a symbolic link."
+  as_package mkdir -p "$data/qBittorrent/config" "$data/Downloads" \
+    || fail "Cannot create qBittorrent's folders in $data."
+  [ -L "$conf" ] && fail "Cannot use $conf: it is a symbolic link."
+  if [ ! -f "$conf" ]; then
+    as_package touch "$conf" || fail "Cannot write $conf."
+    conf_set "$conf" BitTorrent 'Session\DefaultSavePath' "$data/Downloads"
+    conf_set "$conf" WebUI Username admin
+  fi
+  local noauth=true
+  [ "$(setting window_noauth)" = "false" ] && noauth=false
+  conf_set "$conf" LegalNotice Accepted true \
+    && conf_set "$conf" WebUI Address 127.0.0.1 \
+    && conf_set "$conf" WebUI Port "$QBT_PORT" \
+    && conf_set "$conf" WebUI HostHeaderValidation false \
+    && conf_set "$conf" WebUI ReverseProxySupportEnabled true \
+    && conf_set "$conf" WebUI TrustedReverseProxiesList 127.0.0.1 \
+    && conf_set "$conf" WebUI LocalHostAuth "$([ "$noauth" = true ] && echo false || echo true)" \
+    || fail "Cannot write $conf."
+  if [ -f "$PENDING_PASSWORD" ] && [ ! -L "$PENDING_PASSWORD" ]; then
+    conf_set "$conf" WebUI Username admin \
+      && conf_set "$conf" WebUI Password_PBKDF2 "\"@ByteArray($(cat "$PENDING_PASSWORD"))\"" \
+      || fail "Cannot write $conf."
+    rm -f "$PENDING_PASSWORD"
+  fi
+  # Files written as root go back to the package user.
+  [ "$(id -u)" = 0 ] && chown --reference="$data/qBittorrent/config" "$conf"
+  return 0
+}
+
+start_qbittorrent() {
+  pid_of qbittorrent >/dev/null && return 0
+  port_in_use "$QBT_PORT" && fail "Port $QBT_PORT is already used on the NAS; qBittorrent needs it internally."
+  prepare_conf
+  local data; data="$(data_dir)"
+  local run=(nohup "${TRIM_APPDEST}/bin/qbittorrent-$(arch)" --profile="$data"
+    --webui-port="$QBT_PORT" --confirm-legal-notice)
+  if [ "$(id -u)" = 0 ] && [ -n "${TRIM_USERNAME:-}" ] && [ "${TRIM_USERNAME}" != root ]; then
+    run=(runuser -u "$TRIM_USERNAME" -- "${run[@]}")
+  fi
+  "${run[@]}" >> "${TRIM_PKGVAR}/qbittorrent.out" 2>&1 &
+  local pid=$! child
+  echo "$pid" > "${TRIM_PKGVAR}/qbittorrent.pid"
+  for _ in $(seq 1 30); do
+    # runuser forks: record its child, qBittorrent itself.
+    child="$(pgrep -P "$pid" 2>/dev/null | head -n 1)"
+    [ -n "$child" ] && echo "$child" > "${TRIM_PKGVAR}/qbittorrent.pid"
+    if port_in_use "$QBT_PORT"; then
+      # The Web UI must only listen on localhost, behind the gateway.
+      if ss -Hltn "( sport = :$QBT_PORT )" | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then
+        stop_one qbittorrent
+        fail "qBittorrent's Web UI did not stay on localhost. See $data/qBittorrent/data/logs/qbittorrent.log."
+      fi
+      return 0
+    fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  fail "qBittorrent did not start. See $data/qBittorrent/data/logs/qbittorrent.log."
+}
+
+start_gateway() {
+  pid_of gateway >/dev/null && return 0
+  # src/main.go: the gateway-fygoos proxy with the prefix stripped, the theme
+  # script and fygoos.js (qBittorrent in a FygoOS window).
+  nohup "${TRIM_APPDEST}/bin/gateway-$(arch)" -socket "${TRIM_APPDEST}/app.sock" \
+    -prefix "$PREFIX" -target "127.0.0.1:${QBT_PORT}" -settings "${SETTINGS}" \
+    -unavailable "qBittorrent is starting, try again in a few seconds." \
+    >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
+  echo $! > "${TRIM_PKGVAR}/gateway.pid"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -S "${TRIM_APPDEST}/app.sock" ] && return 0
+    kill -0 "$(cat "${TRIM_PKGVAR}/gateway.pid")" 2>/dev/null || break
+    sleep 1
+  done
+  fail "The gateway did not start. See ${TRIM_PKGVAR}/gateway.log."
+}
+
+stop_one() {
+  local pid; pid="$(pid_of "$1")" || { rm -f "${TRIM_PKGVAR}/$1.pid"; return 0; }
+  kill -TERM "$pid"
+  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -KILL "$pid" 2>/dev/null
+  rm -f "${TRIM_PKGVAR}/$1.pid"
+}
+
+# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
+# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
+# links to target/ui).
+write_entry() {
+  local port="$(setting port)" mode="window"
+  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
+  local open
+  if [ "$mode" = "tab" ]; then
+    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/\""
+  else
+    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"$PREFIX\", \"gatewaySocket\": \"app.sock\", \"url\": \"$PREFIX/\""
+  fi
+  safe_write "${TRIM_APPDEST}/ui/config" <<EOF || fail "Cannot update the desktop entry."
+{
+  ".url": {
+    "qbittorrent-nox.main": {
+      "title": "qBittorrent",
+      "icon": "images/icon_{0}.png",
+      $open,
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}
+EOF
+}
+
+# Save the wizard values for the gateway, which re-reads them every 5 s, then
+# update the desktop entry. Sets RESTART=true when qBittorrent must restart to
+# apply a change of the login-free window setting.
+write_settings() {
+  local access="false" port="${wizard_port:-8080}" mode="window" noauth="true"
+  [ "${wizard_port_access:-false}" = "true" ] && access="true"
+  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
+  [ "${wizard_window_noauth:-$(setting window_noauth)}" = "false" ] && noauth="false"
+  case "$port" in
+    ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
+  esac
+  [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] \
+    || fail "The port must be a number between 1024 and 65535."
+  [ "$port" -ne "$QBT_PORT" ] || fail "Port $QBT_PORT is used internally by qBittorrent. Choose another one."
+
+  # The port is always in use (localhost or external): check it unless we
+  # already hold it.
+  if ! { [ "$(setting port)" = "$port" ] && pid_of gateway >/dev/null; } \
+    && port_in_use "$port"; then
+    fail "Port $port is already used on the NAS. Choose another one."
+  fi
+
+  local old_noauth; old_noauth="$(setting window_noauth)"
+  mkdir -p "${TRIM_PKGVAR}" \
+    && printf 'port_access=%s\nport=%s\nopen_mode=%s\nwindow_noauth=%s\n' \
+      "$access" "$port" "$mode" "$noauth" | safe_write "${SETTINGS}" \
+    || fail "Cannot write ${SETTINGS}."
+  write_entry
+  RESTART=false
+  [ -n "$old_noauth" ] && [ "$old_noauth" != "$noauth" ] && RESTART=true
+  return 0
+}
+
+# Hash the install form's password for the next start.
+save_password() {
+  [ -n "${wizard_password:-}" ] || return 0
+  local hash
+  hash="$(pbkdf2 "$wizard_password")" || fail "Cannot hash the password: openssl 3 or python3 is needed."
+  printf '%s' "$hash" | SAFE_MODE=600 safe_write "$PENDING_PASSWORD" \
+    || fail "Cannot write $PENDING_PASSWORD."
+}

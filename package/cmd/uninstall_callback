@@ -1,0 +1,12 @@
+#!/bin/bash
+# Delete qBittorrent's settings and torrent list only if the user asked to.
+# Downloaded files are kept.
+. "$(dirname "$0")/common"
+if [ "${wizard_delete_data:-false}" = "true" ]; then
+  find "${TRIM_PKGVAR}" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+  d="$(data_dir)/qBittorrent"
+  case "$d" in
+    /vol*|/var/apps/*) [ -d "$d" ] && [ ! -L "$d" ] && rm -rf -- "$d" ;;
+  esac
+fi
+exit 0

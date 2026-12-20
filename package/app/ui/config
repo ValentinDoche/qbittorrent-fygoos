@@ -1,0 +1,17 @@
+{
+  ".url": {
+    "qbittorrent-nox.main": {
+      "title": "qBittorrent",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/qbittorrent-nox",
+      "gatewaySocket": "app.sock",
+      "url": "/app/qbittorrent-nox/",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

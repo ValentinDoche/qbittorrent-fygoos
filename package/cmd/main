@@ -1,0 +1,22 @@
+#!/bin/bash
+. "$(dirname "$0")/common"
+
+case "$1" in
+  start)
+    [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
+    mkdir -p "${TRIM_PKGVAR}"
+    drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/qbittorrent.out"
+    start_qbittorrent
+    start_gateway
+    ;;
+  stop)
+    stop_one gateway
+    stop_one qbittorrent
+    ;;
+  status)
+    pid_of qbittorrent >/dev/null && pid_of gateway >/dev/null && exit 0
+    exit 3
+    ;;
+  *) fail "Unknown command: $1" ;;
+esac
+exit 0

@@ -1,0 +1,10 @@
+#!/bin/bash
+# The login-free window setting lives in qBittorrent.conf, which qBittorrent
+# rewrites on exit: restart it to apply a change.
+. "$(dirname "$0")/common"
+write_settings
+if [ "$RESTART" = true ] && pid_of qbittorrent >/dev/null; then
+  stop_one qbittorrent
+  start_qbittorrent
+fi
+exit 0
