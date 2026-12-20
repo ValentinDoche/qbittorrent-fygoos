@@ -1,0 +1,15 @@
+appname=qbittorrent-nox
+version=5.3.1-1
+display_name=qBittorrent
+desc=Free and open-source BitTorrent client, with its Web UI. Using a reverse proxy? Turn on External access in the app settings and keep the Host header (nginx: proxy_set_header Host $host), or qBittorrent rejects logins and changes.
+source=thirdparty
+platform=all
+maintainer=qBittorrent
+maintainer_url=https://www.qbittorrent.org
+distributor=ValentinD
+desktop_uidir=ui
+desktop_applaunchname=qbittorrent-nox.main
+checkport=false
+ctl_stop=true
+disable_authorization_path=false
+changelog=First release: qBittorrent 5.3.1 (libtorrent 2.1.3) in a FygoOS window, optional login-free window, port for other apps on the NAS, optional external access, data and downloads in a "qBittorrent" shared folder.

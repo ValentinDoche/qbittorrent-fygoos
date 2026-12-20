@@ -1,0 +1,5 @@
+dist/
+.cache/
+*.fpk
+package/app/bin/
+package/app/licenses/
