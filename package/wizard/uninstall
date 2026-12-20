@@ -1,0 +1,24 @@
+[
+  {
+    "stepTitle": "Uninstall qBittorrent",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_delete_data",
+        "label": "qBittorrent data",
+        "helpText": "Settings and torrent list. Downloaded files are kept.",
+        "initValue": "false",
+        "options": [
+          {
+            "label": "Keep it for a future reinstall",
+            "value": "false"
+          },
+          {
+            "label": "Delete it (cannot be undone)",
+            "value": "true"
+          }
+        ]
+      }
+    ]
+  }
+]
