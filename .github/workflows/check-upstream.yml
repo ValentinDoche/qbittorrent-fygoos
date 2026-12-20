@@ -1,0 +1,52 @@
+name: Check qBittorrent updates
+
+on:
+  schedule:
+    # Every 8 hours from midnight Paris time (UTC+1; 01:00, 09:00, 17:00 in summer).
+    - cron: "0 23,7,15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare with the latest static build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The package ships userdocs/qbittorrent-nox-static builds, tagged
+          # release-<qBittorrent>_v<libtorrent>.
+          latest=$(gh api repos/userdocs/qbittorrent-nox-static/releases/latest --jq .tag_name)
+          version="$(sed -n 's/^version=//p' package/manifest | cut -d- -f1)"
+          libtorrent="$(sed -n 's/^LIBTORRENT_VERSION=//p' build.sh)"
+          current="release-${version}_v${libtorrent}"
+          echo "Packaged: $current, upstream: $latest"
+
+          newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)
+          if [ "$latest" = "$current" ] || [ "$newest" = "$current" ]; then
+            echo "Up to date."
+            exit 0
+          fi
+
+          title="qBittorrent $latest is available"
+          if gh issue list --state all --search "\"$title\" in:title" --json number --jq '.[].number' | grep -q .; then
+            echo "Issue already exists."
+            exit 0
+          fi
+
+          # The issue is assigned to the repo owner, so GitHub emails them.
+          gh issue create \
+            --title "$title" \
+            --assignee "${{ github.repository_owner }}" \
+            --body "A new qbittorrent-nox static build is out: $latest (packaged: $current).
+
+          Release: https://github.com/userdocs/qbittorrent-nox-static/releases/tag/$latest
+          qBittorrent news: https://www.qbittorrent.org/news
+
+          To update: set \`version\` in \`package/manifest\` (\`<qBittorrent version>-1\`) and \`LIBTORRENT_VERSION\` in \`build.sh\`, update \`COPYING_SHA256\` if qBittorrent's COPYING changed, run \`./build.sh\` (it downloads and verifies the new build), test on the NAS and push a release tag."
