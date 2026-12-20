@@ -202,11 +202,12 @@ start_qbittorrent() {
 
 start_gateway() {
   pid_of gateway >/dev/null && return 0
-  # Prefix stripped (qBittorrent has no base URL), FygoOS theme, fygoos.js
-  # (Web UI in a FygoOS window). -log-headers: what FygoOS sends on the socket.
+  # Prefix stripped (qBittorrent has no base URL), browser port put back in
+  # Host for qBittorrent's CSRF check (FygoOS drops it), FygoOS theme,
+  # fygoos.js (Web UI in a FygoOS window).
   nohup "${TRIM_APPDEST}/bin/gateway-$(arch)" -socket "${TRIM_APPDEST}/app.sock" \
     -prefix "$PREFIX" -target "127.0.0.1:${QBT_PORT}" -settings "${SETTINGS}" \
-    -strip-prefix -theme -inject "${TRIM_APPDEST}/scripts/fygoos.js" -log-headers 30 \
+    -strip-prefix -host-from-origin -theme -inject "${TRIM_APPDEST}/scripts/fygoos.js" \
     -unavailable "qBittorrent is starting, try again in a few seconds." \
     >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"

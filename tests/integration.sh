@@ -48,6 +48,11 @@ check "Web UI only on localhost" 0 "$(ss -Hltn '( sport = :48080 )' | awk '{prin
 check "password hash written" 1 "$(grep -c '^Password_PBKDF2="@ByteArray(' "$conf")"
 check "pending password removed" no "$([ -e "$W/var/webui_password" ] && echo yes || echo no)"
 check "window without login" 200 "$(sock "http://x$PREFIX/api/v2/app/version")"
+# FygoOS sends Host without its port and the page URL as Referer/Origin.
+fy=(-H 'Host: 192.168.1.2' -H 'X-Forwarded-Proto: http')
+check "FygoOS asset (Referer with port)" 200 "$(sock "${fy[@]}" -H "Referer: http://192.168.1.2:5666$PREFIX/" "http://x$PREFIX/css/style.css")"
+check "FygoOS API (Origin with port)" 200 "$(sock "${fy[@]}" -H 'Origin: http://192.168.1.2:5666' "http://x$PREFIX/api/v2/app/version")"
+check "cross-site in the window refused" 401 "$(sock "${fy[@]}" -H 'Origin: http://evil.example:5666' "http://x$PREFIX/api/v2/app/version")"
 
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
 sleep 6

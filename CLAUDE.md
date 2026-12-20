@@ -28,7 +28,8 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 
 The gateway-fygoos command, pinned as a Go tool in `src/go.mod` (`go get -tool github.com/ValentinDoche/gateway-fygoos/cmd/gateway@vX.Y.Z`), started by `start_gateway` with:
 
-- `-strip-prefix` (qBittorrent has no base URL; its Web UI uses relative URLs only), `-theme` (the Web UI's auto color scheme uses `matchMedia`), `-inject app/scripts/fygoos.js`, `-log-headers 30` (logs what FygoOS sends on the socket, for the Host/CSRF check).
+- `-strip-prefix` (qBittorrent has no base URL; its Web UI uses relative URLs only), `-host-from-origin` (see below), `-theme` (the Web UI's auto color scheme uses `matchMedia`), `-inject app/scripts/fygoos.js`.
+- CSRF: qBittorrent compares the `Origin`/`Referer` host:port with `Host` (`X-Forwarded-Host` with reverse proxy support). FygoOS sends `Host: 192.168.1.2` for a page on `192.168.1.2:5666`, no `X-Forwarded-Host`, no `X-Forwarded-For` (checked on nas01 with `-log-headers`): without `-host-from-origin`, every asset in the window got 401. Keep qBittorrent's CSRF protection on: with the login-free window it is what stops other sites.
 - `fygoos.js`: the Web UI reads `window.parent` as its own main window (`color-scheme.js`, MochaUI). In a FygoOS window the parent is FygoOS and the Web UI fails to start. The script sets `window.parent = window` in the main window only (dialog frames under the prefix keep theirs).
 - `views/*.html` are fragments (`rss.html` has a `<head>` inside a JavaScript string): since gateway v1.1.2 scripts go only into a real document head, so fragments are untouched.
 - No gateway CSP: the Web UI loads fragments with inline scripts and inline event handlers, which hashes can't allow. qBittorrent's own CSP (`script-src 'self' 'unsafe-inline'`, `object-src 'none'`) applies.
@@ -61,7 +62,5 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 
 ## To verify on nas01
 
-- FygoOS's gateway sends no `X-Forwarded-For` with the browser address on the socket (else the login-free window does not apply).
-- Host header FygoOS passes on the socket vs the browser `Origin` (CSRF): login and actions work in the window.
 - `config_callback` restart of qBittorrent (user it runs as).
 - Shared folder name `qBittorrent` vs the official package's share if it was installed.
