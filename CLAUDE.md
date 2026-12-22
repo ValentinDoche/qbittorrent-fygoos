@@ -58,6 +58,7 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 ```
 
 - `tests/integration.sh` adds: Downloads in the share, Web UI only on localhost, password hash applied, window API without login (200), LAN API 403 even with `X-Forwarded-For: 127.0.0.1`, login 204 / wrong password 401 / cross-site 401, window 403 once the option is off.
+- CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Headless browser check (Chrome on Windows, page on the same origin framing the app): Web UI loads in a frame, dark class follows the parent `theme-mode`, no console errors.
 
 ## To verify on nas01
