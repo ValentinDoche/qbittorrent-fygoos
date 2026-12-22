@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?label=release)](../../releases/latest)
 
-<img src="docs/screenshots/hero.png" width="860" alt="qBittorrent running in a FygoOS window">
+<img src="docs/screenshots/hero-5.3.1-4.png" width="860" alt="qBittorrent running in a FygoOS window">
 
 </div>
 
@@ -36,8 +36,8 @@ FygoOS also has an official qBittorrent package. Don't run both: they would use 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center.png" alt="qBittorrent in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-5.3.1-4.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-5.3.1-4.png" alt="qBittorrent in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -75,8 +75,8 @@ To open it from other devices, turn on **External access** in **App Settings →
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-5.3.1-4.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-5.3.1-4.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
