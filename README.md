@@ -6,7 +6,7 @@
 
 [qBittorrent](https://www.qbittorrent.org) downloads torrents, and you control it from its web page. This package installs it on FygoOS (fnOS), without Docker.
 
-[![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?include_prereleases&label=release)](../../releases)
+[![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?label=release)](../../releases/latest)
 
 </div>
 
@@ -21,7 +21,9 @@
 
 ## Install
 
-1. Download `qbittorrent-nox.fpk` from the [releases page](../../releases).
+You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
+
+1. Download `qbittorrent-nox.fpk` from the [latest release](../../releases/latest).
 2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. Choose the password of the `admin` user.
 4. Open **qBittorrent** from the desktop.

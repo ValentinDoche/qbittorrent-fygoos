@@ -49,7 +49,7 @@ jobs:
           Release: https://github.com/userdocs/qbittorrent-nox-static/releases/tag/$latest
           qBittorrent news: https://www.qbittorrent.org/news
 
-          To update: set \`version\` in \`package/manifest\` (\`<qBittorrent version>-1\`) and \`LIBTORRENT_VERSION\` in \`build.sh\`, update \`COPYING_SHA256\` if qBittorrent's COPYING changed, run \`./build.sh\` (it downloads and verifies the new build), test on the NAS and push a release tag."
+          To update: set \`version\` in \`package/manifest\` (\`<qBittorrent version>-1\`) and \`LIBTORRENT_VERSION\` in \`build.sh\`, update \`COPYING_SHA256\` if qBittorrent's COPYING changed, run \`./build.sh\` (it downloads and verifies the new build), test in WSL and push a release tag."
 
   gateway:
     runs-on: ubuntu-latest
@@ -91,4 +91,4 @@ jobs:
 
           Changes: https://github.com/ValentinDoche/gateway-fygoos/compare/$current...$latest
 
-          To update: in \`src\`, run \`$cmd\`, then \`./build.sh\`, \`tests/integration.sh\`, test on the NAS and publish a release."
+          To update: in \`src\`, run \`$cmd\`, then \`./build.sh\`, \`tests/integration.sh\`, and push the tag \`v<version>\`: CI tests it on FygoOS and publishes it."

@@ -6,14 +6,14 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/qbittorrent-nox.fpk` only if everything passes (see `../CLAUDE.md`).
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/qbittorrent-nox.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,licenses}/` (built or downloaded).
 
 ## Manifest
 
 - `appname=qbittorrent-nox`, not `qbittorrent`: the official FygoOS package is `qBittorrent`, and two packages with the same appname share `/var/apps/<appname>/var`. Gateway prefix `/app/qbittorrent-nox`.
-- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-1`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
+- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-3`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
 - `maintainer=qBittorrent`, `maintainer_url=https://www.qbittorrent.org`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries), `disable_authorization_path=false` (save paths in user folders).
 - `desc`: one sentence plus the reverse proxy note (keep the `Host` header: qBittorrent's CSRF check compares it with `Origin`).
@@ -46,6 +46,8 @@ The gateway-fygoos command, pinned as a Go tool in `src/go.mod` (`go get -tool g
 
 ## Forms
 
+- No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
+- A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: tips, password (6-128), switch `wizard_window_noauth` (default on), switch `wizard_port_access`, `wizard_port` (default 8080).
 - `wizard/config`: port, External access, "Desktop icon opens", login-free window switch.
 - `wizard/uninstall`: keep / delete the profile (`<share>/qBittorrent` and `TRIM_PKGVAR`). Downloads are always kept.
@@ -68,4 +70,4 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 
 ## README
 
-Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` are provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Who can open qBittorrent, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` named `install`, `app-center`, `settings`, `settings-general` or `window-idle` are renewed by each release; the others are provided by the user. Sections: Features, Install, Who can open qBittorrent, Updates, For developers (Build, How it works), Credits.
