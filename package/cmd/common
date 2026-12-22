@@ -3,6 +3,9 @@
 # FygoOS window (Unix socket) and the port chosen in the settings.
 QBT_PORT=48080
 PREFIX=/app/qbittorrent-nox
+# Client address the gateway gives qBittorrent for programs on the NAS that use
+# the TCP port (TEST-NET-1, never a real client): not localhost, so they log in.
+LOOPBACK_PEER_AS=192.0.2.1
 SETTINGS="${TRIM_PKGVAR}/settings"
 # Password hash from the install form, applied to qBittorrent.conf at start.
 PENDING_PASSWORD="${TRIM_PKGVAR}/webui_password"
@@ -135,6 +138,9 @@ as_package() {
 # client address from the gateway, login-free window if enabled. Host header
 # validation is off: it rejects any Host whose port is not the internal one
 # (FygoOS window, chosen port).
+# Login-free window: LocalHostAuth=false lets localhost clients in without
+# login. Through the gateway, only the window (socket) is one; every client of
+# the TCP port needs the login, programs on the NAS included (start_gateway).
 prepare_conf() {
   local data conf
   data="$(data_dir)"
@@ -204,10 +210,13 @@ start_gateway() {
   pid_of gateway >/dev/null && return 0
   # Prefix stripped (qBittorrent has no base URL), browser port put back in
   # Host for qBittorrent's CSRF check (FygoOS drops it), FygoOS theme,
-  # fygoos.js (Web UI in a FygoOS window).
+  # fygoos.js (Web UI in a FygoOS window). -loopback-peer-as: a program on the
+  # NAS using the TCP port is not a localhost client for qBittorrent, so
+  # nobody skips the login through the TCP port.
   nohup "${TRIM_APPDEST}/bin/gateway-$(arch)" -socket "${TRIM_APPDEST}/app.sock" \
     -prefix "$PREFIX" -target "127.0.0.1:${QBT_PORT}" -settings "${SETTINGS}" \
     -strip-prefix -host-from-origin -theme -inject "${TRIM_APPDEST}/scripts/fygoos.js" \
+    -loopback-peer-as "$LOOPBACK_PEER_AS" \
     -unavailable "qBittorrent is starting, try again in a few seconds." \
     >> "${TRIM_PKGVAR}/gateway.log" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/gateway.pid"

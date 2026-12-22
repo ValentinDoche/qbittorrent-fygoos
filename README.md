@@ -55,10 +55,10 @@ By default, the FygoOS window doesn't ask for this password, because you are alr
 | From | Password needed |
 |---|---|
 | FygoOS window | No |
-| Other apps on the NAS | No |
+| Other apps on the NAS | Yes |
 | Other devices on your network | Yes |
 
-**If you use a reverse proxy installed on the NAS**, it counts as an app on the NAS: its visitors would get in without a password. Turn the setting off, or point the proxy to `http://<NAS IP>:8080` instead of `127.0.0.1`.
+**To connect another app on the NAS** (Sonarr, Radarr...), use the address `http://127.0.0.1:8080`, the user `admin` and the password. If the app runs in Docker, turn on [External access](#who-can-open-qbittorrent) and use `http://<NAS IP>:8080` instead.
 
 **If you forgot the password**, turn the setting on, open the FygoOS window and set a new password in **Tools → Options → Web UI**.
 
@@ -71,8 +71,8 @@ To open it from other devices, turn on **External access** in **App Settings →
 | | External access off | External access on |
 |---|---|---|
 | FygoOS desktop | Yes | Yes |
-| Other apps on the NAS, at `http://127.0.0.1:8080` | Yes | Yes |
-| Other devices on your network | No | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:8080` | Yes, with the password | Yes, with the password |
+| Other devices on your network | No | Yes, with the password |
 
 <table>
   <tr>
@@ -105,8 +105,10 @@ qBittorrent asks your router to open it (UPnP / NAT-PMP). If your router doesn't
 
 To use qBittorrent from the internet, put a reverse proxy with HTTPS in front of it:
 
-- Turn on External access and point the proxy to `http://<NAS IP>:8080`.
-- Use the NAS IP and not `127.0.0.1`, so that the password stays required (see [Login](#login)).
+- If the proxy is on the NAS, outside Docker, point it to `http://127.0.0.1:8080`. External access can stay off.
+- If the proxy runs in Docker or on another device, turn on External access and point it to `http://<NAS IP>:8080`.
+- Visitors sign in as `admin` with the password.
+- With a proxy on the NAS, after 5 wrong passwords qBittorrent refuses new logins for an hour, for the proxy's visitors and the other apps on the NAS together. The FygoOS window keeps working.
 - Keep the `Host` header, or qBittorrent refuses logins (nginx: `proxy_set_header Host $host`).
 
 ### Security
@@ -117,7 +119,10 @@ To use qBittorrent from the internet, put a reverse proxy with HTTPS in front of
 
 ## Updates
 
-Install the new `.fpk` over the old one: your data stays. If you uninstall, you can delete the settings; your downloads are always kept. This repository checks for new qBittorrent versions every 8 hours.
+- Install the new `.fpk` over the old one: your data stays.
+- From this version, apps on the NAS that connect without a password (Sonarr, Radarr...) need the user `admin` and the password. Add them in each app, or it stops connecting after the update.
+- If you uninstall, you can delete the settings; your downloads are always kept.
+- This repository checks for new qBittorrent versions every 8 hours.
 
 ## For developers
 
@@ -135,12 +140,12 @@ The result is `dist/qbittorrent-nox.fpk`. The script downloads the qBittorrent v
 
 Two programs run on the NAS:
 
-1. **qBittorrent**, on port 48080. This port only answers on the NAS itself, even with External access on.
+1. **qBittorrent**, on port 48080. This port only answers on the NAS itself, even with External access on. While the FygoOS window opens without login, a program on the NAS that calls port 48080 directly doesn't need the password either.
 2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from the qBittorrent port, and passes them to qBittorrent.
 
 FygoOS serves the app under `/app/qbittorrent-nox`, which qBittorrent doesn't support: the gateway removes it before passing the visit on.
 
-At each start, the package sets in `qBittorrent.conf`: the internal address and port, trust in the gateway (which sends the visitor's address), Host header validation off (it refuses any port but the internal one) and the login setting. The CSRF and clickjacking protections stay on.
+At each start, the package sets in `qBittorrent.conf`: the internal address and port, trust in the gateway (which sends the visitor's address, or a placeholder for programs on the NAS, so that they must log in), Host header validation off (it refuses any port but the internal one) and the login setting. The CSRF and clickjacking protections stay on.
 
 | Path | Content |
 |---|---|

@@ -53,6 +53,13 @@ fy=(-H 'Host: 192.168.1.2' -H 'X-Forwarded-Proto: http')
 check "FygoOS asset (Referer with port)" 200 "$(sock "${fy[@]}" -H "Referer: http://192.168.1.2:5666$PREFIX/" "http://x$PREFIX/css/style.css")"
 check "FygoOS API (Origin with port)" 200 "$(sock "${fy[@]}" -H 'Origin: http://192.168.1.2:5666' "http://x$PREFIX/api/v2/app/version")"
 check "cross-site in the window refused" 401 "$(sock "${fy[@]}" -H 'Origin: http://evil.example:5666' "http://x$PREFIX/api/v2/app/version")"
+# Only the window skips the login: programs on the NAS use the TCP port and log in.
+api="http://127.0.0.1:$PORT/api/v2"
+check "localhost port needs login" 403 "$(code "$api/app/version")"
+check "localhost port, spoofed X-Forwarded-For ignored" 403 "$(code -H 'X-Forwarded-For: 127.0.0.1' "$api/app/version")"
+check "localhost port login" "200|204" "$(code -c "$W/cookies" -H "Origin: http://127.0.0.1:$PORT" --data 'username=admin&password=test-pass1' "$api/auth/login")"
+check "localhost port with a session" 200 "$(code -b "$W/cookies" "$api/app/version")"
+check "window still without login" 200 "$(sock "http://x$PREFIX/api/v2/app/version")"
 
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
 sleep 6
@@ -60,6 +67,14 @@ check "LAN open" "$OK" "$(code "http://$lan:$PORT$PREFIX/")"
 check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
 check "LAN needs login" 403 "$(code "http://$lan:$PORT/api/v2/app/version")"
 check "spoofed X-Forwarded-For ignored" 403 "$(code -H 'X-Forwarded-For: 127.0.0.1' "http://$lan:$PORT/api/v2/app/version")"
+# With External access on, the gateway listens on all addresses, not only
+# 127.0.0.1. qBittorrent treats ::1 as localhost too.
+check "localhost port needs login, External access on" 403 "$(code "$api/app/version")"
+if grep -qs '^0\{31\}1 ' /proc/net/if_inet6; then
+  check "IPv6 localhost port needs login" 403 "$(code -g "http://[::1]:$PORT/api/v2/app/version")"
+else
+  echo "skipped IPv6 localhost port needs login (no IPv6 loopback)"
+fi
 check "LAN login, wrong password" 401 "$(code -H "Origin: http://$lan:$PORT" --data 'username=admin&password=wrong-pass' "http://$lan:$PORT/api/v2/auth/login")"
 check "LAN login with the install password" "200|204" "$(code -H "Origin: http://$lan:$PORT" --data 'username=admin&password=test-pass1' "http://$lan:$PORT/api/v2/auth/login")"
 check "cross-site login refused" 401 "$(code -H 'Origin: http://evil.example' --data 'username=admin&password=test-pass1' "http://$lan:$PORT/api/v2/auth/login")"

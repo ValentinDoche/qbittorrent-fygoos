@@ -4,7 +4,7 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "qBittorrent opens in a FygoOS window. Downloads go to the Downloads folder of the qBittorrent shared folder. The port lets other apps on the NAS use qBittorrent's API; External access also opens it to your network. You can change these later in the app settings."
+        "helpText": "qBittorrent opens in a FygoOS window. Downloads go to the Downloads folder of the qBittorrent shared folder. Other apps on the NAS connect through the port, with the user admin and the password; External access also opens it to your network. You can change these later in the app settings."
       },
       {
         "type": "password",
@@ -26,7 +26,7 @@
         "type": "switch",
         "field": "wizard_window_noauth",
         "label": "Open without login in the FygoOS window",
-        "helpText": "Other apps and reverse proxies on the NAS itself also skip it.",
+        "helpText": "Other apps on the NAS and other devices still need the password.",
         "initValue": "true"
       },
       {

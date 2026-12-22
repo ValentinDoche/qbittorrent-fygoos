@@ -6,7 +6,7 @@
         "type": "text",
         "field": "wizard_port",
         "label": "Port",
-        "helpText": "Other apps on the NAS can use qBittorrent's API at http://127.0.0.1:<port>.",
+        "helpText": "Other apps on the NAS connect to http://127.0.0.1:<port> with the user admin and the password.",
         "initValue": "8080",
         "rules": [
           {
@@ -45,7 +45,7 @@
         "type": "switch",
         "field": "wizard_window_noauth",
         "label": "Open without login in the FygoOS window",
-        "helpText": "Other apps and reverse proxies on the NAS itself also skip it.",
+        "helpText": "Other apps on the NAS and other devices still need the password.",
         "initValue": "true"
       }
     ]
