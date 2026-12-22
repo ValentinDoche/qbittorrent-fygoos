@@ -7,6 +7,7 @@
 [qBittorrent](https://www.qbittorrent.org) downloads torrents, and you control it from its web page. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?label=release)](../../releases/latest)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
 <img src="docs/screenshots/hero-5.3.1-4.png" width="860" alt="qBittorrent running in a FygoOS window">
 
