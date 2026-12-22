@@ -65,3 +65,7 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 
 - `config_callback` restart of qBittorrent (user it runs as).
 - Shared folder name `qBittorrent` vs the official package's share if it was installed.
+
+## README
+
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` are provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Who can open qBittorrent, Updates, For developers (Build, How it works), Credits.

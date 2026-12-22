@@ -4,94 +4,125 @@
 
 # qBittorrent for FygoOS
 
-[qBittorrent](https://www.qbittorrent.org) with its Web UI, packaged for the FygoOS (fnOS) App Center.
+[qBittorrent](https://www.qbittorrent.org) downloads torrents, and you control it from its web page. This package installs it on FygoOS (fnOS), without Docker.
 
-[![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?include_prereleases&label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?include_prereleases&label=release)](../../releases)
 
 </div>
 
 ## Features
 
-- **Opens in a FygoOS window** through the system gateway: no port to open, FygoOS login required. Optionally without the qBittorrent login (see [Login](#login)).
-- **API for other apps on the NAS** at `http://127.0.0.1:<port>` (qui, Sonarr, Radarr...), always on.
-- **Optional external access** on the same port, for other devices, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
-- **No Docker**: static qbittorrent-nox builds plus a small gateway. One package for ARM64 and x86-64.
-- **Data in a shared folder**: settings, torrents and logs in the `qBittorrent` shared folder, downloads in its `Downloads` subfolder by default.
-- **Follows the FygoOS theme**: with the Web UI's color scheme on auto (the default), the window switches between light and dark with FygoOS.
-- **Admin-only** desktop entry.
+- Opens in a window on the FygoOS desktop, for administrators.
+- Closed to your network by default.
+- Can be opened to other devices if you want.
+- Follows the light or dark theme of FygoOS, when qBittorrent's color scheme is on auto (the default).
+- Works on ARM64 and x86-64 NAS, with the same package.
+- Keeps its settings and downloads in a `qBittorrent` shared folder, visible in Files.
 
 ## Install
 
-1. Download `qbittorrent-nox.fpk` from the [latest release](../../releases/latest), or [build it](#build).
-2. In FygoOS, open **App Center → Manual install** and pick the file. The package is unsigned, so FygoOS shows a warning.
-3. Choose the password of the `admin` user, then open **qBittorrent** from the desktop.
+1. Download `qbittorrent-nox.fpk` from the [releases page](../../releases).
+2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
+3. Choose the password of the `admin` user.
+4. Open **qBittorrent** from the desktop.
 
-The app is named `qbittorrent-nox` so it never shares its data folder with the official FygoOS qBittorrent package (`qBittorrent`). Don't run both: they would compete for the torrent port.
+Downloads go to the `Downloads` folder of the `qBittorrent` shared folder, unless you change it.
+
+FygoOS also has an official qBittorrent package. Don't run both: they would use the same torrent port. This one is named `qbittorrent-nox`, so their data stays separate.
 
 ## Login
 
-qBittorrent's user is `admin`, with the password chosen at install. Change it in **Tools → Options → Web UI**.
+The user is `admin`, with the password you chose at install. To change it, open **Tools → Options → Web UI** in qBittorrent.
 
-**Open without login in the FygoOS window** (on by default, in the install form and in **App Settings → Settings**) skips the qBittorrent login in the FygoOS window, which already requires the FygoOS admin login. It turns on qBittorrent's "Bypass authentication for clients on localhost":
+By default, the FygoOS window doesn't ask for this password, because you are already signed in to FygoOS as an administrator. The setting is **Open without login in the FygoOS window**. When it is on:
 
-- the window reaches qBittorrent as a local client: no login;
-- other devices on the port (External access) are seen with their own address: login required, and a forged `X-Forwarded-For` header is ignored;
-- **apps on the NAS itself also skip the login**, including a reverse proxy running on the NAS that points to `127.0.0.1:<port>`. Turn the option off if you publish qBittorrent through such a proxy, or point the proxy to `http://<NAS IP>:<port>` instead.
+| From | Password needed |
+|---|---|
+| FygoOS window | No |
+| Other apps on the NAS | No |
+| Other devices on your network | Yes |
 
-Forgot the password? Turn the option on, open the window and set a new one in **Tools → Options → Web UI**.
+**If you use a reverse proxy installed on the NAS**, it counts as an app on the NAS: its visitors would get in without a password. Turn the setting off, or point the proxy to `http://<NAS IP>:8080` instead of `127.0.0.1`.
 
-## Port and external access
+**If you forgot the password**, turn the setting on, open the FygoOS window and set a new password in **Tools → Options → Web UI**.
 
-The desktop window uses the FygoOS gateway at `/app/qbittorrent-nox/`, so it needs no port. The Web UI also has a port (default 8080), set in **App Settings → Settings → Edit**:
+## Who can open qBittorrent
 
-- **External access off**: the port only answers on the NAS itself. Other apps on the NAS can use qBittorrent's API at `http://127.0.0.1:<port>`.
-- **External access on**: other devices, remote access or a reverse proxy can reach the Web UI on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
+After the install, only FygoOS administrators can open qBittorrent, from the desktop. Nothing is open on your network.
 
-Changes apply within 5 seconds. Don't change the Web UI address or port in qBittorrent's own options: the package sets them back at each start.
+To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:8080`, for example `http://192.168.1.20:8080`, and sign in as `admin`.
 
-The **torrent port** (for peers) is picked at random on first start; see **Tools → Options → Connection**. UPnP / NAT-PMP is on by default; otherwise forward that port on your router.
+| | External access off | External access on |
+|---|---|---|
+| FygoOS desktop | Yes | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:8080` | Yes | Yes |
+| Other devices on your network | No | Yes |
+
+### Other settings
+
+You find these in **App Settings → Settings → Edit** too:
+
+- **Port**: 8080 by default. Change it if another app already uses it.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+- **Open without login in the FygoOS window**: see [Login](#login).
+
+Don't change the address or port in qBittorrent's own options: the package sets them back at each start.
+
+### Torrent port
+
+To exchange with other people, qBittorrent also uses a torrent port. It is separate from port 8080 and chosen at random on the first start. You find it in **Tools → Options → Connection**.
+
+qBittorrent asks your router to open it (UPnP / NAT-PMP). If your router doesn't support that, forward the port yourself.
+
+### Reverse proxy
+
+To use qBittorrent from the internet, put a reverse proxy with HTTPS in front of it:
+
+- Turn on External access and point the proxy to `http://<NAS IP>:8080`.
+- Use the NAS IP and not `127.0.0.1`, so that the password stays required (see [Login](#login)).
+- Keep the `Host` header, or qBittorrent refuses logins (nginx: `proxy_set_header Host $host`).
 
 ### Security
 
-- The FygoOS window runs on the FygoOS origin: a flaw in the Web UI could act with your FygoOS session. qBittorrent's own Content-Security-Policy applies (it allows inline scripts, which the Web UI needs).
-- The new browser tab is plain HTTP. Beyond your LAN, put HTTPS in front with a reverse proxy.
-- `qBittorrent.conf` (with the password hash) is in the `qBittorrent` shared folder: anyone who can open that folder in Files can read it.
-
-Behind a reverse proxy, point it to `http://<NAS IP>:<port>` and keep the `Host` header (nginx: `proxy_set_header Host $host`): qBittorrent compares it with the browser's `Origin` and rejects logins and changes otherwise.
+- Port 8080 uses HTTP, without encryption. On the internet, only use it through a reverse proxy with HTTPS.
+- The FygoOS window shares its address with FygoOS, so a security flaw in qBittorrent could reach your FygoOS session. Opening qBittorrent in a new browser tab avoids it.
+- The `qBittorrent` shared folder contains the settings, with the password in encrypted form (hash). Only share it with people you trust.
 
 ## Updates
 
-qbittorrent-nox has no updater: the binary lives in the package and is replaced when you install a newer package. A GitHub workflow checks for new static builds every 8 hours and opens an issue when one is out.
+Install the new `.fpk` over the old one: your data stays. If you uninstall, you can delete the settings; your downloads are always kept. This repository checks for new qBittorrent versions every 8 hours.
 
-## Build
+## For developers
 
-Requirements: Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
+### Build
+
+You need Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
 
 ```bash
 FNPACK=/path/to/fnpack ./build.sh
 ```
 
-The script downloads the qbittorrent-nox builds matching `version` in `package/manifest` (and `LIBTORRENT_VERSION` in `build.sh`), checks them against the SHA-256 published by GitHub, compiles the gateway and packs `dist/qbittorrent-nox.fpk` (unsigned, for local install).
+The result is `dist/qbittorrent-nox.fpk`. The script downloads the qBittorrent version set in `package/manifest` (and `LIBTORRENT_VERSION` in `build.sh`), checks it and adds the gateway.
 
-## How it works
+### How it works
 
-qBittorrent can't listen on a Unix socket, which the FygoOS gateway needs, and has no base URL setting. So the Web UI listens on `127.0.0.1:48080`, and a gateway built on [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) forwards to it from the gateway socket and the chosen port, removing the `/app/qbittorrent-nox` prefix. qBittorrent itself is never exposed directly.
+Two programs run on the NAS:
 
-At each start, the package sets in `qBittorrent.conf`: Web UI on `127.0.0.1:48080`, reverse proxy support trusting `127.0.0.1` (the gateway sends the client address), Host header validation off (it rejects any port but the internal one), and the login-free window option. CSRF and clickjacking protections stay on: the window is same-origin.
+1. **qBittorrent**, on port 48080. This port only answers on the NAS itself, even with External access on.
+2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from the qBittorrent port, and passes them to qBittorrent.
+
+FygoOS serves the app under `/app/qbittorrent-nox`, which qBittorrent doesn't support: the gateway removes it before passing the visit on.
+
+At each start, the package sets in `qBittorrent.conf`: the internal address and port, trust in the gateway (which sends the visitor's address), Host header validation off (it refuses any port but the internal one) and the login setting. The CSRF and clickjacking protections stay on.
 
 | Path | Content |
 |---|---|
-| `src/go.mod` | Pins the [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) version that `build.sh` compiles. |
-| `package/app/scripts/fygoos.js` | Injected by the gateway: makes the Web UI's main window its own `window.parent` in a FygoOS window (the Web UI expects to be the top window). |
-| `package/manifest` | App metadata. |
-| `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks qBittorrent and the gateway; `common` prepares `qBittorrent.conf`; the callbacks save the settings and the password hash. |
-| `package/wizard/` | Install, settings and uninstall forms. |
-| `package/app/ui/config` | Desktop entry using the FygoOS gateway (`/app/qbittorrent-nox`). |
-| `tests/integration.sh` | Installs and runs the x86 package, checks access, login and settings. |
-| `tools/fixperms.py` | Sets file owners and modes in the `.fpk` (needed when building on Windows). |
-
-The `qBittorrent` shared folder holds qBittorrent's profile (`qBittorrent/config`, `qBittorrent/data` with torrents and logs) and `Downloads`. Uninstalling can delete the profile; downloads are always kept.
+| `package/` | What FygoOS installs: app details, start and stop scripts, settings forms, icons. |
+| `package/app/scripts/fygoos.js` | Added to the page by the gateway, so that it works inside a FygoOS window. |
+| `src/go.mod` | The gateway version. |
+| `tests/integration.sh` | Installs and runs the package, then checks it. |
+| `tools/` | Scripts used by `build.sh`. |
 
 ## Credits
 
-[qBittorrent](https://github.com/qbittorrent/qBittorrent) by the qBittorrent project, GPL-2.0-or-later (binaries: GPL-3.0-or-later, see `licenses/qBittorrent-COPYING`). The binaries are the static builds by [userdocs/qbittorrent-nox-static](https://github.com/userdocs/qbittorrent-nox-static), unmodified. The icon is qBittorrent's. This repository adds the FygoOS packaging.
+[qBittorrent](https://github.com/qbittorrent/qBittorrent) is made by the qBittorrent project (GPL-2.0-or-later license; the programs in this package are under GPL-3.0-or-later, see `app/licenses/qBittorrent-COPYING` in the package), and so is the icon. This package contains the unmodified builds of [userdocs/qbittorrent-nox-static](https://github.com/userdocs/qbittorrent-nox-static). This repository only adds what FygoOS needs.
