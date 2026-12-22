@@ -7,13 +7,15 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
 - Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/qbittorrent-nox.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
+- Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
+- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `package/app/{bin,licenses}/` (built or downloaded).
 
 ## Manifest
 
 - `appname=qbittorrent-nox`, not `qbittorrent`: the official FygoOS package is `qBittorrent`, and two packages with the same appname share `/var/apps/<appname>/var`. Gateway prefix `/app/qbittorrent-nox`.
-- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-3`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
+- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-4`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
 - `maintainer=qBittorrent`, `maintainer_url=https://www.qbittorrent.org`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries), `disable_authorization_path=false` (save paths in user folders).
 - `desc`: one sentence plus the reverse proxy note (keep the `Host` header: qBittorrent's CSRF check compares it with `Origin`).
@@ -70,4 +72,4 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 
 ## README
 
-Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` named `install`, `app-center`, `settings`, `settings-general` or `window-idle` are renewed by each release; the others are provided by the user. Sections: Features, Install, Who can open qBittorrent, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Every image in `docs/screenshots/` is taken on FygoOS and renewed by each release (`hero` is the app window on `background.png`, the bare FygoOS desktop); a missing one blocks the release. Sections: Features, Install, Who can open qBittorrent, Updates, For developers (Build, How it works), Credits.

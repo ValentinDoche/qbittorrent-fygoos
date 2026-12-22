@@ -8,6 +8,8 @@
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/qbittorrent-fygoos?label=release)](../../releases/latest)
 
+<img src="docs/screenshots/hero.png" width="860" alt="qBittorrent running in a FygoOS window">
+
 </div>
 
 ## Features
@@ -31,6 +33,17 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 Downloads go to the `Downloads` folder of the `qBittorrent` shared folder, unless you change it.
 
 FygoOS also has an official qBittorrent package. Don't run both: they would use the same torrent port. This one is named `qbittorrent-nox`, so their data stays separate.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center.png" alt="qBittorrent in the App Center"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Install form</sub></td>
+    <td align="center"><sub>qBittorrent in the App Center</sub></td>
+  </tr>
+</table>
 
 ## Login
 
@@ -59,6 +72,17 @@ To open it from other devices, turn on **External access** in **App Settings →
 | FygoOS desktop | Yes | Yes |
 | Other apps on the NAS, at `http://127.0.0.1:8080` | Yes | Yes |
 | Other devices on your network | No | Yes |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>External access and port</sub></td>
+    <td align="center"><sub>Address in FygoOS, no port</sub></td>
+  </tr>
+</table>
 
 ### Other settings
 

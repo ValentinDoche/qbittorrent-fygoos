@@ -1,0 +1,21 @@
+# Changelog
+
+## 5.3.1-4
+
+qBittorrent 5.3.1 with libtorrent 2.1.3 ([upstream release notes](https://www.qbittorrent.org/news)).
+
+### Features
+
+- qBittorrent in a FygoOS window that follows the FygoOS theme. ([e03c979](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/e03c979))
+- Password chosen at install, optional window without login for administrators. ([efdb2fb](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/efdb2fb))
+- Port for the other apps on the NAS, optional External access. ([c5fe6a2](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/c5fe6a2))
+
+### Fixes
+
+- Installation on FygoOS 1.2.1010, which refused the package. ([8573d70](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/8573d70))
+- External access is shown as off in the install form when it is off. ([8573d70](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/8573d70))
+- Requests from the FygoOS window are no longer refused with error 401. ([1756c32](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/1756c32))
+
+### Core
+
+- Shared gateway gateway-fygoos v1.1.3. ([1756c32](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/1756c32))
