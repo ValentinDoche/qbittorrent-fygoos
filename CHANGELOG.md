@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.3.1-6
+
+qBittorrent 5.3.1 with libtorrent 2.1.3 ([upstream release notes](https://www.qbittorrent.org/news)).
+
+### Core
+
+- Security update of the shared gateway: gateway-fygoos v1.2.1. ([17b9568](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/17b9568))
+
 ## 5.3.1-5
 
 qBittorrent 5.3.1 with libtorrent 2.1.3 ([upstream release notes](https://www.qbittorrent.org/news)).
