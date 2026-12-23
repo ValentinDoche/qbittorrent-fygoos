@@ -1,5 +1,5 @@
 appname=qbittorrent-nox
-version=5.3.1-4
+version=5.3.1-5
 display_name=qBittorrent
 desc=<p>Free and open-source BitTorrent client, with its Web UI.</p><h4>Reverse proxy</h4><ul><li>Proxy on another device: turn on External access in the app settings.</li><li>Keep the Host header, or logins are refused: <code>proxy_set_header Host $host</code></li></ul><p><br><a href="https://github.com/ValentinDoche/qbittorrent-fygoos">Package repository</a></p>
 source=thirdparty
@@ -13,4 +13,4 @@ desktop_applaunchname=qbittorrent-nox.main
 checkport=false
 ctl_stop=true
 disable_authorization_path=false
-changelog=qBittorrent 5.3.1 with libtorrent 2.1.3. Features: qBittorrent in a FygoOS window that follows the FygoOS theme. Password chosen at install, optional window without login for administrators. Port for the other apps on the NAS, optional External access. Fixes: Installation on FygoOS 1.2.1010, which refused the package. External access is shown as off in the install form when it is off. Requests from the FygoOS window are no longer refused with error 401. Core: Shared gateway gateway-fygoos v1.1.3.
+changelog=qBittorrent 5.3.1 with libtorrent 2.1.3. Fixes: A reverse proxy installed on the NAS no longer lets its visitors in without a password. Apps on the NAS that connect without a password (Sonarr, Radarr...) now need the user admin and the password: add them in each app after the update. Core: Shared gateway gateway-fygoos v1.2.0.

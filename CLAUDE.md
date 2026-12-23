@@ -16,7 +16,7 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 ## Manifest
 
 - `appname=qbittorrent-nox`, not `qbittorrent`: the official FygoOS package is `qBittorrent`, and two packages with the same appname share `/var/apps/<appname>/var`. Gateway prefix `/app/qbittorrent-nox`.
-- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-4`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
+- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-5`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
 - `maintainer=qBittorrent`, `maintainer_url=https://www.qbittorrent.org`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries), `disable_authorization_path=false` (save paths in user folders).
 - `desc`: one sentence plus the reverse proxy note (keep the `Host` header: qBittorrent's CSRF check compares it with `Origin`).

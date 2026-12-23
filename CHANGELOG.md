@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.3.1-5
+
+qBittorrent 5.3.1 with libtorrent 2.1.3 ([upstream release notes](https://www.qbittorrent.org/news)).
+
+### Fixes
+
+- A reverse proxy installed on the NAS no longer lets its visitors in without a password. ([e1ac3f3](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/e1ac3f3))
+- Apps on the NAS that connect without a password (Sonarr, Radarr...) now need the user admin and the password: add them in each app after the update. ([e1ac3f3](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/e1ac3f3))
+
+### Core
+
+- Shared gateway gateway-fygoos v1.2.0. ([71837b7](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/71837b7))
+
+### CI/CD
+
+- The FygoOS test and the gateway updates come from the shared repository ci-fygoos. ([0edf673](https://github.com/ValentinDoche/qbittorrent-fygoos/commit/0edf673))
+
 ## 5.3.1-4
 
 qBittorrent 5.3.1 with libtorrent 2.1.3 ([upstream release notes](https://www.qbittorrent.org/news)).
