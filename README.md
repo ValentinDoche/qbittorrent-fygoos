@@ -90,7 +90,6 @@ To open it from other devices, turn on **External access** in **App Settings →
 You find these in **App Settings → Settings → Edit** too:
 
 - **Port**: 8080 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
 - **Open without login in the FygoOS window**: see [Login](#login).
 
 Don't change the address or port in qBittorrent's own options: the package sets them back at each start.
@@ -114,7 +113,7 @@ To use qBittorrent from the internet, put a reverse proxy with HTTPS in front of
 ### Security
 
 - Port 8080 uses HTTP, without encryption. On the internet, only use it through a reverse proxy with HTTPS.
-- The FygoOS window shares its address with FygoOS, so a security flaw in qBittorrent could reach your FygoOS session. Opening qBittorrent in a new browser tab avoids it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in qBittorrent could reach your FygoOS session. If External access is on, opening `http://<NAS IP>:8080` in your browser instead of the window lowers this risk, but does not remove it.
 - The `qBittorrent` shared folder contains the settings, with the password in encrypted form (hash). Only share it with people you trust.
 
 ## Updates

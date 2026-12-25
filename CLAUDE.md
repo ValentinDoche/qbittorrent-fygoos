@@ -49,14 +49,15 @@ The gateway-fygoos command, pinned as a Go tool in `src/go.mod` (`go get -tool g
 - Login-free window: the gateway sends no `X-Forwarded-For` on the socket unless FygoOS does, so the window is a localhost client. TCP: the gateway sets `X-Forwarded-For` to the peer, or to 192.0.2.1 when the peer is loopback, and drops a forged header: every client needs the login, local ones included (other apps, a reverse proxy on the NAS pointing to 127.0.0.1).
   - Failed logins: every program on the NAS and every visitor of a reverse proxy pointed at 127.0.0.1 reach qBittorrent as 192.0.2.1 and share one ban counter (qBittorrent defaults: 5 failures, 3600 s). A bot on a public proxy can therefore block new logins for local apps too. The window and existing sessions are not affected.
   - Local bypasses that remain, accepted: a program on the NAS that calls the internal port 48080 directly, and a program that can open `${TRIM_APPDEST}/app.sock` (the gateway creates it with mode 0666; see "To verify on nas01").
-- Desktop entry: gateway iframe or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/"`.
+- Desktop entry: always the FygoOS window, as packaged in `app/ui/config` (gateway iframe); the scripts never rewrite it. FygoOS stores the entry at install or update and does not read the file again afterwards (seen on Sonarr, FygoOS 1.2.1202): a setting cannot change what the icon opens. Assumed, not observed: an upgrade replaces the stored entry with the one of the new package (see "To verify on nas01"). An `open_mode` line saved by 5.3.1-6 or older is ignored and disappears at the next save.
+- Upgrade: FygoOS shows no form but runs `install_callback` too, with `TRIM_APP_STATUS=UPGRADE`. It must then leave `settings` (and the password) untouched: it exits before `write_settings` when the settings file exists. The FygoOS test of the CI refuses a release that changes a byte of it, but it upgrades from the default settings only: a custom port is covered by `tests/integration.sh`.
 
 ## Forms
 
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: tips, password (6-128), switch `wizard_window_noauth` (default on), switch `wizard_port_access`, `wizard_port` (default 8080).
-- `wizard/config`: port, External access, "Desktop icon opens", login-free window switch.
+- `wizard/config`: port, External access, login-free window switch.
 - `wizard/uninstall`: keep / delete the profile (`<share>/qBittorrent` and `TRIM_PKGVAR`). Downloads are always kept.
 
 ## Build and tests
@@ -66,13 +67,14 @@ FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
 MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos -- bash tests/integration.sh
 ```
 
-- `tests/integration.sh` adds: Downloads in the share, Web UI only on localhost, password hash applied, window API without login (200), localhost port API 403 without a session (even with `X-Forwarded-For: 127.0.0.1`) and 200 after login, with External access on, API 403 without a session on `127.0.0.1` and `[::1]` (skipped without IPv6 loopback), LAN API 403 even with `X-Forwarded-For: 127.0.0.1`, login 204 / wrong password 401 / cross-site 401, window 403 once the option is off.
+- `tests/integration.sh` adds: Downloads in the share, Web UI only on localhost, password hash applied, window API without login (200), localhost port API 403 without a session (even with `X-Forwarded-For: 127.0.0.1`) and 200 after login, with External access on, API 403 without a session on `127.0.0.1` and `[::1]` (skipped without IPv6 loopback), LAN API 403 even with `X-Forwarded-For: 127.0.0.1`, login 204 / wrong password 401 / cross-site 401, window 403 once the option is off, `ui/config` identical to the packaged file after install, each save and an upgrade, an upgrade from settings with `open_mode=tab` and a custom port that leaves `settings` byte-identical, a leftover `wizard_open_mode` ignored, an install over existing settings that applies the form.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Headless browser check (Chrome on Windows, page on the same origin framing the app): Web UI loads in a frame, dark class follows the parent `theme-mode`, no console errors.
 
 ## To verify on nas01
 
 - `config_callback` restart of qBittorrent (user it runs as).
+- Upgrade of an install that saved the tab option, a custom port and External access on: expect one icon that opens the FygoOS window, settings unchanged, installed `ui/config` equal to the packaged one.
 - Whether the folder permissions keep other programs on the NAS from opening `${TRIM_APPDEST}/app.sock` (mode 0666, skips the login when the login-free window is on).
 - Shared folder name `qBittorrent` vs the official package's share if it was installed.
 

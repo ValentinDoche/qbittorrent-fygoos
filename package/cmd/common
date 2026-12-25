@@ -236,40 +236,12 @@ stop_one() {
   rm -f "${TRIM_PKGVAR}/$1.pid"
 }
 
-# Desktop entry: a FygoOS window through the gateway, or a new browser tab on
-# the external port. ui/config is read live by FygoOS (/var/apps_ui/<app>
-# links to target/ui).
-write_entry() {
-  local port="$(setting port)" mode="window"
-  [ "$(setting port_access)" = "true" ] && [ "$(setting open_mode)" = "tab" ] && mode="tab"
-  local open
-  if [ "$mode" = "tab" ]; then
-    open="\"type\": \"url\", \"protocol\": \"http\", \"port\": \"$port\", \"url\": \"/\""
-  else
-    open="\"type\": \"iframe\", \"protocol\": \"\", \"gatewayPrefix\": \"$PREFIX\", \"gatewaySocket\": \"app.sock\", \"url\": \"$PREFIX/\""
-  fi
-  safe_write "${TRIM_APPDEST}/ui/config" <<EOF || fail "Cannot update the desktop entry."
-{
-  ".url": {
-    "qbittorrent-nox.main": {
-      "title": "qBittorrent",
-      "icon": "images/icon_{0}.png",
-      $open,
-      "allUsers": false,
-      "control": { "accessPerm": "readonly" }
-    }
-  }
-}
-EOF
-}
-
-# Save the wizard values for the gateway, which re-reads them every 5 s, then
-# update the desktop entry. Sets RESTART=true when qBittorrent must restart to
-# apply a change of the login-free window setting.
+# Save the wizard values for the gateway, which re-reads them every 5 s. Sets
+# RESTART=true when qBittorrent must restart to apply a change of the login-free
+# window setting.
 write_settings() {
-  local access="false" port="${wizard_port:-8080}" mode="window" noauth="true"
+  local access="false" port="${wizard_port:-8080}" noauth="true"
   [ "${wizard_port_access:-false}" = "true" ] && access="true"
-  [ "${wizard_open_mode:-$(setting open_mode)}" = "tab" ] && mode="tab"
   [ "${wizard_window_noauth:-$(setting window_noauth)}" = "false" ] && noauth="false"
   case "$port" in
     ''|*[!0-9]*) fail "The port must be a number between 1024 and 65535." ;;
@@ -287,10 +259,9 @@ write_settings() {
 
   local old_noauth; old_noauth="$(setting window_noauth)"
   mkdir -p "${TRIM_PKGVAR}" \
-    && printf 'port_access=%s\nport=%s\nopen_mode=%s\nwindow_noauth=%s\n' \
-      "$access" "$port" "$mode" "$noauth" | safe_write "${SETTINGS}" \
+    && printf 'port_access=%s\nport=%s\nwindow_noauth=%s\n' \
+      "$access" "$port" "$noauth" | safe_write "${SETTINGS}" \
     || fail "Cannot write ${SETTINGS}."
-  write_entry
   RESTART=false
   [ -n "$old_noauth" ] && [ "$old_noauth" != "$noauth" ] && RESTART=true
   return 0

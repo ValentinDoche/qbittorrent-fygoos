@@ -1,5 +1,4 @@
 #!/bin/bash
-# A new package brings the default desktop entry: restore the user's choice.
-. "$(dirname "$0")/common"
-[ -f "${SETTINGS}" ] && write_entry
+# Nothing to do: the settings are kept (install_callback). The new package is
+# assumed to bring its own desktop entry (not yet checked on FygoOS).
 exit 0

@@ -26,8 +26,12 @@ if [ -n "$SHARE" ]; then
   export TRIM_DATA_SHARE_PATHS="$W/share/$SHARE"
 fi
 lan="$(hostname -I | awk '{print $1}')"
+entry() { cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed; }
 cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
 
+# The desktop icon always opens the FygoOS window: no script changes the entry.
+cp "$W/app/ui/config" "$W/entry.package"
+check "packaged desktop entry is a window" "1 0" "$(grep -c '"type": "iframe"' "$W/entry.package") $(grep -c '"type": "url"' "$W/entry.package")"
 check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
@@ -39,7 +43,7 @@ check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
 check "localhost port answers" "$OK" "$(code "http://127.0.0.1:$PORT$PREFIX/")"
 check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
-check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
+check "desktop entry of the package after install" same "$(entry)"
 
 # qBittorrent specifics: data in the share, Web UI on localhost, password hash.
 conf="$W/share/$SHARE/qBittorrent/config/qBittorrent.conf"
@@ -61,10 +65,10 @@ check "localhost port login" "200|204" "$(code -c "$W/cookies" -H "Origin: http:
 check "localhost port with a session" 200 "$(code -b "$W/cookies" "$api/app/version")"
 check "window still without login" 200 "$(sock "http://x$PREFIX/api/v2/app/version")"
 
-check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true cmd config_callback)"
 sleep 6
 check "LAN open" "$OK" "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
+check "desktop entry unchanged, External access on" same "$(entry)"
 check "LAN needs login" 403 "$(code "http://$lan:$PORT/api/v2/app/version")"
 check "spoofed X-Forwarded-For ignored" 403 "$(code -H 'X-Forwarded-For: 127.0.0.1' "http://$lan:$PORT/api/v2/app/version")"
 # With External access on, the gateway listens on all addresses, not only
@@ -79,15 +83,16 @@ check "LAN login, wrong password" 401 "$(code -H "Origin: http://$lan:$PORT" --d
 check "LAN login with the install password" "200|204" "$(code -H "Origin: http://$lan:$PORT" --data 'username=admin&password=test-pass1' "http://$lan:$PORT/api/v2/auth/login")"
 check "cross-site login refused" 401 "$(code -H 'Origin: http://evil.example' --data 'username=admin&password=test-pass1' "http://$lan:$PORT/api/v2/auth/login")"
 
-check "login-free window off" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab wizard_window_noauth=false cmd config_callback)"
+check "login-free window off" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_window_noauth=false cmd config_callback)"
+check "desktop entry unchanged, login-free window off" same "$(entry)"
 check "status after restart" 0 "$(cmd main status)"
 check "window needs login" 403 "$(sock "http://x$PREFIX/api/v2/app/version")"
 check "window login" "200|204" "$(sock -H 'Origin: http://x' --data 'username=admin&password=test-pass1' "http://x$PREFIX/api/v2/auth/login")"
 
-check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false cmd config_callback)"
 sleep 6
 check "LAN closed again" 000 "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
+check "desktop entry unchanged, External access off" same "$(entry)"
 
 check "port 80 refused" 1 "$(wizard_port=80 cmd config_callback)"
 echo keep > "$W/target"
@@ -99,5 +104,36 @@ rm -f "$W/var/settings" && mv "$W/settings.bak" "$W/var/settings"
 check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
+
+# Upgrade from a version that had the "Desktop icon opens" setting. FygoOS runs
+# install_callback too, without the values of the form: the settings must not
+# change by a single byte. The old line goes at the next save.
+UPORT=$((PORT + 1))
+printf 'port_access=true\nport=%s\nopen_mode=tab\nwindow_noauth=false\n' "$UPORT" > "$W/var/settings"
+cp "$W/var/settings" "$W/settings.before"
+check "upgrade: install_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd install_callback)"
+check "upgrade: upgrade_callback" 0 "$(TRIM_APP_STATUS=UPGRADE cmd upgrade_callback)"
+check "upgrade: settings kept byte for byte" yes "$(cmp -s "$W/settings.before" "$W/var/settings" && echo yes || echo no)"
+check "upgrade: no script changes the desktop entry" same "$(entry)"
+# Even if FygoOS gave the values of the install form again.
+check "upgrade with form values: install_callback" 0 "$(TRIM_APP_STATUS=UPGRADE wizard_port=$PORT wizard_port_access=false wizard_password=other-pass1 cmd install_callback)"
+check "upgrade with form values: settings kept" yes "$(cmp -s "$W/settings.before" "$W/var/settings" && echo yes || echo no)"
+check "upgrade with form values: no new password" no "$([ -e "$W/var/webui_password" ] && echo yes || echo no)"
+r="$(cmd main start)"; check "upgrade: start" 0 "$r"; [ "$r" = 0 ] || dump
+sleep 2
+check "upgrade: LAN open on the saved port" "$OK" "$(code "http://$lan:$UPORT$PREFIX/")"
+check "upgrade: window still needs login" 403 "$(sock "http://x$PREFIX/api/v2/app/version")"
+check "upgrade: password kept" "200|204" "$(code -H "Origin: http://$lan:$UPORT" --data 'username=admin&password=test-pass1' "http://$lan:$UPORT/api/v2/auth/login")"
+# A value of the removed setting, still sent by the form, is ignored.
+check "save after the upgrade, leftover wizard_open_mode" 0 "$(wizard_port=$UPORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+check "save after the upgrade: open_mode gone, the rest kept" "port_access=true port=$UPORT window_noauth=false " "$(tr '\n' ' ' < "$W/var/settings")"
+check "save after the upgrade: desktop entry unchanged" same "$(entry)"
+check "stop after the upgrade" 0 "$(cmd main stop)"
+
+# Only an upgrade keeps the settings: an install over an existing settings file
+# applies the form.
+check "install over old settings: install_callback" 0 "$(TRIM_APP_STATUS=INSTALL wizard_port=$PORT wizard_port_access=false wizard_window_noauth=true wizard_password=other-pass1 cmd install_callback)"
+check "install over old settings: form values saved" "port_access=false port=$PORT window_noauth=true " "$(tr '\n' ' ' < "$W/var/settings")"
+check "install over old settings: pending password written" yes "$([ -s "$W/var/webui_password" ] && echo yes || echo no)"
 
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; exit 1; fi

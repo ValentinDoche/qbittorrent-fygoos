@@ -1,5 +1,8 @@
 #!/bin/bash
 . "$(dirname "$0")/common"
+# FygoOS also runs this script during an upgrade, without showing the form: keep
+# the settings and the password as they are.
+[ "${TRIM_APP_STATUS:-}" = "UPGRADE" ] && [ -f "${SETTINGS}" ] && exit 0
 write_settings
 save_password
 exit 0
