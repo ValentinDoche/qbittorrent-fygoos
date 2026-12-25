@@ -17,7 +17,7 @@ qBittorrent (qbittorrent-nox, Web UI) packaged for FygoOS (fnOS), native, no Doc
 ## Manifest
 
 - `appname=qbittorrent-nox`, not `qbittorrent`: the official FygoOS package is `qBittorrent`, and two packages with the same appname share `/var/apps/<appname>/var`. Gateway prefix `/app/qbittorrent-nox`.
-- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-6`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
+- `version=<qBittorrent x.y.z>-<r>` (currently `5.3.1-7`); `LIBTORRENT_VERSION` (2.1.3) in `build.sh` completes the upstream tag `release-<x.y.z>_v<libtorrent>`.
 - `maintainer=qBittorrent`, `maintainer_url=https://www.qbittorrent.org`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, arm64 + amd64 binaries), `disable_authorization_path=false` (save paths in user folders).
 - `desc`: one sentence plus the reverse proxy note (keep the `Host` header: qBittorrent's CSRF check compares it with `Origin`).
@@ -49,7 +49,7 @@ The gateway-fygoos command, pinned as a Go tool in `src/go.mod` (`go get -tool g
 - Login-free window: the gateway sends no `X-Forwarded-For` on the socket unless FygoOS does, so the window is a localhost client. TCP: the gateway sets `X-Forwarded-For` to the peer, or to 192.0.2.1 when the peer is loopback, and drops a forged header: every client needs the login, local ones included (other apps, a reverse proxy on the NAS pointing to 127.0.0.1).
   - Failed logins: every program on the NAS and every visitor of a reverse proxy pointed at 127.0.0.1 reach qBittorrent as 192.0.2.1 and share one ban counter (qBittorrent defaults: 5 failures, 3600 s). A bot on a public proxy can therefore block new logins for local apps too. The window and existing sessions are not affected.
   - Local bypasses that remain, accepted: a program on the NAS that calls the internal port 48080 directly, and a program that can open `${TRIM_APPDEST}/app.sock` (the gateway creates it with mode 0666; see "To verify on nas01").
-- Desktop entry: always the FygoOS window, as packaged in `app/ui/config` (gateway iframe); the scripts never rewrite it. FygoOS stores the entry at install or update and does not read the file again afterwards (seen on Sonarr, FygoOS 1.2.1202): a setting cannot change what the icon opens. Assumed, not observed: an upgrade replaces the stored entry with the one of the new package (see "To verify on nas01"). An `open_mode` line saved by 5.3.1-6 or older is ignored and disappears at the next save.
+- Desktop entry: always the FygoOS window, as packaged in `app/ui/config` (gateway iframe); the scripts never rewrite it. FygoOS stores the entry at install or update and does not read the file again afterwards (seen on Sonarr, FygoOS 1.2.1202): a setting cannot change what the icon opens. An upgrade replaces the installed `ui/config` with the packaged one. Observed on FygoOS 1.2.1202 on 2026-12-25, upgrade from 5.3.1-1 with `open_mode=tab` saved, External access on and port 8080: before, `ui/config` held the `url` entry but the icon still opened the FygoOS window; after, `ui/config` was the packaged window entry, `settings` was unchanged byte for byte, there was one icon, it opened the window, and the settings form no longer showed the choice. An `open_mode` line saved by 5.3.1-6 or older is ignored and disappears at the next save.
 - Upgrade: FygoOS shows no form but runs `install_callback` too, with `TRIM_APP_STATUS=UPGRADE`. It must then leave `settings` (and the password) untouched: it exits before `write_settings` when the settings file exists. The FygoOS test of the CI refuses a release that changes a byte of it, but it upgrades from the default settings only: a custom port is covered by `tests/integration.sh`.
 
 ## Forms
@@ -74,7 +74,6 @@ MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/qbittorrent-fygoos
 ## To verify on nas01
 
 - `config_callback` restart of qBittorrent (user it runs as).
-- Upgrade of an install that saved the tab option, a custom port and External access on: expect one icon that opens the FygoOS window, settings unchanged, installed `ui/config` equal to the packaged one.
 - Whether the folder permissions keep other programs on the NAS from opening `${TRIM_APPDEST}/app.sock` (mode 0666, skips the login when the login-free window is on).
 - Shared folder name `qBittorrent` vs the official package's share if it was installed.
 

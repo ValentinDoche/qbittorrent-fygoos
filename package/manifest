@@ -1,5 +1,5 @@
 appname=qbittorrent-nox
-version=5.3.1-6
+version=5.3.1-7
 display_name=qBittorrent
 desc=<p>Free and open-source BitTorrent client, with its Web UI.</p><h4>Reverse proxy</h4><ul><li>Proxy on another device: turn on External access in the app settings.</li><li>Keep the Host header, or logins are refused: <code>proxy_set_header Host $host</code></li></ul><p><br><a href="https://github.com/ValentinDoche/qbittorrent-fygoos">Package repository</a></p>
 source=thirdparty
@@ -13,4 +13,4 @@ desktop_applaunchname=qbittorrent-nox.main
 checkport=false
 ctl_stop=true
 disable_authorization_path=false
-changelog=Security update of the shared gateway, v1.2.1 (changes: https://github.com/ValentinDoche/gateway-fygoos/compare/v1.2.0...v1.2.1).
+changelog=Fixes: The desktop icon always opens the FygoOS window, the setting that FygoOS did not apply is removed. An update no longer rewrites the settings file. Core: Shared gateway gateway-fygoos v1.3.0, its unavailable page reloads by itself.
